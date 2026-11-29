@@ -116,6 +116,8 @@ const layer = Layer.effect(
       createTask: Effect.fn("Orca.createTask")(function* (input) {
         const plan = yield* read(key.plan(input.planID), decode.plan)
         if (!plan) return yield* Effect.fail(new Error("Orca plan not found"))
+        if (input.projectID !== plan.projectID)
+          return yield* Effect.fail(new Error("Task project must match its plan project"))
         const dependencies = [...(input.dependsOn ?? [])]
         for (const dependency of dependencies) {
           const existing = yield* read(key.task(dependency), decode.task)
