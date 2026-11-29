@@ -119,10 +119,12 @@ const layer = Layer.effect(
         if (input.projectID !== plan.projectID)
           return yield* Effect.fail(new Error("Task project must match its plan project"))
         const dependencies = [...(input.dependsOn ?? [])]
+        const dependencyTasks: Contract.Task[] = []
         for (const dependency of dependencies) {
           const existing = yield* read(key.task(dependency), decode.task)
           if (!existing || existing.planID !== input.planID)
             return yield* Effect.fail(new Error(`Dependency ${dependency} does not belong to this plan`))
+          dependencyTasks.push(existing)
         }
         const now = Date.now()
         const task = decode.task({
@@ -131,7 +133,9 @@ const layer = Layer.effect(
           projectID: input.projectID,
           title: input.title,
           description: input.description,
-          status: dependencies.length ? "planned" : "ready",
+          status: dependencyTasks.every((dependency) => dependency.status === "verified" || dependency.status === "completed")
+            ? "ready"
+            : "planned",
           priority: input.priority ?? "normal",
           dependsOn: dependencies,
           acceptanceCriteria: [...(input.acceptanceCriteria ?? [])],
