@@ -26,6 +26,7 @@ import { InstructionEntry } from "@opencode/core/session/instruction-entry"
 import { ShellSelect } from "@opencode/core/shell/select"
 import { Shell } from "@opencode/core/shell"
 import { Job } from "@opencode/core/job"
+import { Orca } from "@opencode/core/orca"
 import { KV } from "@opencode/core/kv"
 import { Mcp } from "@opencode/core/mcp/index"
 import { Global } from "@opencode/util/global"
@@ -84,6 +85,7 @@ const applicationServiceNodes = [
   EventLogger.node,
   httpClient,
   Job.node,
+  Orca.node,
   Project.node,
   Project.sweepNode,
   Worktree.node,

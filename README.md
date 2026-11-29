@@ -41,6 +41,13 @@
 
 [![OpenCode Terminal UI](services/site/public/v1/docs/assets/lander/screenshot.png)](https://opencode.ai)
 
+
+## Orca AI (independent fork)
+
+This repository is being developed as **Orca AI**, an experimental AI engineering platform built on the OpenCode codebase. Orca aims to add a persistent engineering manager, dynamically assigned specialist agents, coordinated parallel development, independent QA, and evidence-based delivery while preserving OpenCode's existing coding engine and provider integrations.
+
+Orca is an independent project and is not affiliated with or endorsed by the OpenCode team. See [ORCA.md](./ORCA.md) for the architecture, implementation roadmap, and current status. Features described there are planned unless explicitly marked as implemented.
+
 ---
 
 ### Installation
