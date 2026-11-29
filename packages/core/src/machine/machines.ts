@@ -1,5 +1,6 @@
 export * as Machines from "./machines.js"
 
+import { Info, InviteReach } from "@opencode/schema/machine"
 import { makeGlobalNode } from "@opencode/util/effect/app-node"
 import { createHash, randomBytes } from "node:crypto"
 import { eq } from "drizzle-orm"
@@ -13,6 +14,8 @@ import { Machine } from "./index.js"
 import { Join } from "./join.js"
 import { MachineTable } from "./sql.js"
 
+export { Info }
+
 /**
  * A machine's name, as a path will use it: `gpu:/work`. Two characters or more, so a Windows drive such as `C:` is
  * never a machine, and never `local`, which is the server's own machine. At most 63, like a DNS label, so the link's
@@ -22,17 +25,6 @@ export const Name = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9-]{1,62}$/),
   Schema.makeFilter((name) => name !== Environment.localID, { expected: "a name other than local" }),
 )
-
-export class Info extends Schema.Class<Info>("Machines.Info")({
-  id: Environment.ID,
-  online: Schema.Boolean,
-  /** Whether the machine has joined with its key. Until then it is known by name only. */
-  paired: Schema.Boolean,
-  /** Last reported by the worker's hello, while it is online. */
-  os: Schema.optionalKey(Schema.String),
-  arch: Schema.optionalKey(Schema.String),
-  connection: Schema.optionalKey(Machine.ConnectionInfo),
-}) {}
 
 export class NotFound extends Schema.TaggedError<NotFound>()("Machines.NotFound", {
   machine: Environment.ID,
@@ -80,7 +72,7 @@ export class UnknownKey extends Schema.TaggedError<UnknownKey>()("Machines.Unkno
 }
 
 export interface InviteOptions {
-  readonly reach: ReadonlyArray<Join.Reach>
+  readonly reach: ReadonlyArray<InviteReach>
   /** Pairs the machine again, replacing the key its current worker holds. */
   readonly replace?: boolean
 }
@@ -324,15 +316,15 @@ const layer = Layer.effect(
             const hello = machine.hello()
             const connection = machine.describe()
             return hello
-              ? new Info({
+              ? {
                   id,
                   online: true,
                   paired: keys.has(id),
                   os: hello.os,
                   arch: hello.arch,
                   ...(connection ? { connection } : {}),
-                })
-              : new Info({ id, online: false, paired: keys.has(id) })
+                }
+              : { id, online: false, paired: keys.has(id) }
           })
       }),
       get: Effect.fn("Machines.get")(function* (id) {

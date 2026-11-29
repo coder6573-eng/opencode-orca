@@ -1,3 +1,4 @@
+import type { Transport } from "@opencode/schema/machine"
 import { CrossSpawnSpawner } from "@opencode/util/cross-spawn-spawner"
 import { posix, win32 } from "node:path"
 import { Cause, Deferred, Effect, PlatformError, Queue, Redacted, Schema, Sink, Stream } from "effect"
@@ -97,16 +98,9 @@ export const rules = (hello: Partial<Pick<Hello, "os" | "shell">>) => ({
 /** A peer request as the home asks for it, before it is given a `req`. */
 export type PeerRequest<M = PeerCall> = M extends unknown ? Omit<M, "req"> : never
 
-export const ConnectionInfo = Schema.Struct({
-  kind: Schema.Literals(["websocket", "iroh"]),
-  path: Schema.optionalKey(Schema.Literals(["direct", "relayed"])),
-  /** Round-trip time in milliseconds. */
-  rtt: Schema.optionalKey(Schema.Number),
-})
-
 /** One connection from the worker, as the endpoint that accepted it hands it over. */
 export interface Connection {
-  readonly describe?: () => typeof ConnectionInfo.Type
+  readonly describe?: () => Transport
   readonly hello: Hello
   /** Queues the message and returns. A message queued on a connection that is lost is dropped. */
   readonly send: (message: ToWorker) => void
@@ -143,7 +137,7 @@ export interface Interface {
   readonly connected: Effect.Effect<Hello, NotSent>
   /** The hello of the connection being served, if there is one. */
   readonly hello: () => Hello | undefined
-  readonly describe: () => typeof ConnectionInfo.Type | undefined
+  readonly describe: () => Transport | undefined
   /** Sends one peer request on the current connection and waits for its answer. */
   readonly peer: (request: PeerRequest) => Effect.Effect<void, PeerFailed | NotSent | Unknown>
   /** The peer links that are up, as the current connection's hello and messages since report them. */
