@@ -100,7 +100,37 @@ These are implementation entry points, not proof that the complete Orca organiza
 
 ## Current status
 
-**Foundation only.** The initial orca-foundation branch establishes this architecture document. The manager, task graph, dynamic team creation, collaboration protocol, QA lifecycle, and Orca UI are not implemented yet.
+**Partially implemented — not a complete engineering platform yet.**
+
+Implemented on `orca-foundation`:
+- Orca plan, task, assignment, message, status, and verification schemas.
+- A Core orchestration service backed by OpenCode's persistent KV/SQLite storage.
+- Plan/task creation and listing, task assignment, validated lifecycle transitions, task-scoped messages, and verification recording.
+- Dependency validation and automatic readiness promotion after dependencies are verified.
+- Server startup registration for the Orca service.
+- Initial mobile layout primitives and Orca PWA branding. The existing app already uses a service worker and standalone-capable web manifest.
+
+Not implemented or not yet verified:
+- A manager LLM workflow that dynamically plans and dispatches specialist agents.
+- Real parallel worker execution and worktree ownership through the Orca task service.
+- Public server API endpoints and a live owner-facing Orca dashboard.
+- End-to-end QA/review/merge automation.
+- A native Android APK build. The current mobile path is the installable PWA; an APK wrapper/build pipeline is a separate step.
+- Typecheck, unit-test, browser-test, and Android install verification. Do not treat the new code as validated until CI and device testing pass.
+
+## Mobile and Android delivery
+
+The existing SolidJS app is a responsive web application with a service worker, web manifest, standalone display support, viewport-fit handling, and keyboard inset handling. Orca-specific screens must use the `data-orca-screen`, `data-orca-grid`, `data-orca-card`, `data-orca-task`, and `data-orca-actions` hooks for responsive layouts where applicable.
+
+Mobile acceptance criteria:
+- no horizontal overflow at 320px and wider;
+- single-column task and agent views on phones, two-column layouts on wider screens;
+- safe-area padding for notches and gesture navigation;
+- keyboard-aware composer behavior;
+- touch-friendly controls and readable form fields;
+- installable PWA behavior tested on Android Chrome.
+
+An Android APK must not be claimed until a native wrapper and repeatable signed/unsigned build workflow have been added and tested. The PWA can be installed from the browser in the meantime.
 
 ## Development constraints
 
