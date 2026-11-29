@@ -178,7 +178,7 @@ const layer = Layer.effect(
           assigned: ["running", "ready", "blocked", "cancelled", "failed"],
           running: ["blocked", "review", "ready", "cancelled", "failed"],
           blocked: ["ready", "assigned", "cancelled", "failed"],
-          review: ["running", "verified", "ready", "failed"],
+          review: ["running", "ready", "failed"],
           verified: ["completed", "ready"],
           completed: [],
           failed: ["ready", "cancelled"],
@@ -244,6 +244,17 @@ const layer = Layer.effect(
         if (verification.status === "passed" && task.status === "review") {
           const updated = decode.task({ ...task, status: "verified", updatedAt: Date.now() })
           yield* write(key.task(task.id), updated)
+          const tasks = yield* listTasksForPlan(task.planID)
+          for (const candidate of tasks) {
+            if (candidate.status !== "planned" || !candidate.dependsOn.includes(task.id)) continue
+            const dependencies = yield* Effect.forEach(candidate.dependsOn, (dependency) =>
+              read(key.task(dependency), decode.task),
+            )
+            if (dependencies.every((dependency) => dependency?.status === "verified" || dependency?.status === "completed")) {
+              const ready = decode.task({ ...candidate, status: "ready", updatedAt: Date.now() })
+              yield* write(key.task(ready.id), ready)
+            }
+          }
         }
         if (verification.status === "failed" && task.status === "review") {
           const updated = decode.task({ ...task, status: "ready", updatedAt: Date.now() })
