@@ -72,6 +72,15 @@ const layer = Layer.effect(
       })
     const write = (storageKey: string, value: unknown) =>
       kv.set(storageKey, JSON.parse(JSON.stringify(value)) as Schema.Json)
+    const listTasksForPlan = (planID: Contract.PlanID) =>
+      Effect.gen(function* () {
+        const ids = yield* kv.get(key.planTasks(planID))
+        if (!Array.isArray(ids)) return [] as Contract.Task[]
+        const tasks = yield* Effect.forEach(ids.filter((value): value is string => typeof value === "string"), (value) =>
+          read(key.task(value as Contract.TaskID), decode.task),
+        )
+        return tasks.filter((task): task is Contract.Task => !!task)
+      })
     const append = (storageKey: string, value: string) =>
       Effect.gen(function* () {
         const current = yield* kv.get(storageKey)
@@ -108,7 +117,6 @@ const layer = Layer.effect(
         const plan = yield* read(key.plan(input.planID), decode.plan)
         if (!plan) return yield* Effect.fail(new Error("Orca plan not found"))
         const dependencies = [...(input.dependsOn ?? [])]
-        if (dependencies.includes(id as never)) return yield* Effect.fail(new Error("A task cannot depend on itself"))
         for (const dependency of dependencies) {
           const existing = yield* read(key.task(dependency), decode.task)
           if (!existing || existing.planID !== input.planID)
@@ -138,12 +146,7 @@ const layer = Layer.effect(
         return yield* read(key.task(taskID), decode.task)
       }),
       listTasks: Effect.fn("Orca.listTasks")(function* (planID) {
-        const ids = yield* kv.get(key.planTasks(planID))
-        if (!Array.isArray(ids)) return []
-        const tasks = yield* Effect.forEach(ids.filter((value): value is string => typeof value === "string"), (value) =>
-          read(key.task(value as Contract.TaskID), decode.task),
-        )
-        return tasks.filter((task): task is Contract.Task => !!task)
+        return yield* listTasksForPlan(planID)
       }),
       assignTask: Effect.fn("Orca.assignTask")(function* (input) {
         const task = yield* read(key.task(input.taskID), decode.task)
@@ -193,7 +196,7 @@ const layer = Layer.effect(
         })
         yield* write(key.task(task.id), updated)
         if (input.status === "verified" || input.status === "completed") {
-          const tasks = yield* this.listTasks(task.planID)
+          const tasks = yield* listTasksForPlan(task.planID)
           for (const candidate of tasks) {
             if (candidate.status !== "planned" || !candidate.dependsOn.includes(task.id)) continue
             const dependencies = yield* Effect.forEach(candidate.dependsOn, (dependency) =>
